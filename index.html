@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Quiet Drift</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+	<style>
+		:root {
+			color-scheme: only light;
+			--page-base: #e8ded8;
+			--glow-one: rgba(255, 213, 198, 0.74);
+			--glow-two: rgba(184, 199, 255, 0.7);
+			--panel-border: rgba(255, 255, 255, 0.28);
+			--panel-shadow: rgba(51, 44, 62, 0.24);
+			--text-primary: rgba(251, 249, 246, 0.96);
+			--text-secondary: rgba(248, 244, 240, 0.8);
+			--button-text: #45374f;
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		html,
+		body {
+			width: 100%;
+			height: 100%;
+			margin: 0;
+		}
+
+		body {
+			overflow: hidden;
+			background:
+				radial-gradient(circle at 18% 22%, var(--glow-one), transparent 38%),
+				radial-gradient(circle at 84% 18%, var(--glow-two), transparent 42%),
+				var(--page-base);
+			color: var(--text-primary);
+			font-family: "Manrope", "Segoe UI", sans-serif;
+		}
+
+		body::before,
+		body::after {
+			content: "";
+			position: fixed;
+			inset: 0;
+			z-index: 1;
+			pointer-events: none;
+		}
+
+		body::before {
+			background:
+				linear-gradient(135deg, rgba(255, 255, 255, 0.16), transparent 42%),
+				radial-gradient(circle at 68% 76%, rgba(255, 255, 255, 0.14), transparent 24%),
+				radial-gradient(circle at 24% 82%, rgba(255, 255, 255, 0.12), transparent 22%);
+			mix-blend-mode: screen;
+		}
+
+		body::after {
+			background: repeating-linear-gradient(
+				120deg,
+				rgba(255, 255, 255, 0.03) 0 2px,
+				transparent 2px 10px
+			);
+			opacity: 0.46;
+		}
+
+		#scene {
+			position: fixed;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			display: block;
+			filter: saturate(1.06) contrast(1.03);
+		}
+
+		.hero {
+			position: relative;
+			z-index: 2;
+			min-height: 100vh;
+			display: grid;
+			place-items: center;
+			padding: 32px;
+		}
+
+		.hero-card {
+			position: relative;
+			width: min(560px, 100%);
+			padding: clamp(24px, 5vw, 42px);
+			border: 1px solid var(--panel-border);
+			border-radius: 28px;
+			background: linear-gradient(160deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.08));
+			box-shadow: 0 28px 60px -30px var(--panel-shadow);
+			backdrop-filter: blur(18px);
+			-webkit-backdrop-filter: blur(18px);
+		}
+
+		.hero-card[hidden] {
+			display: none;
+		}
+
+		.hero-close {
+			position: absolute;
+			top: 16px;
+			right: 16px;
+			min-width: 42px;
+			height: 42px;
+			padding: 0 14px;
+			border: 1px solid rgba(255, 255, 255, 0.22);
+			border-radius: 999px;
+			background: rgba(255, 255, 255, 0.18);
+			color: var(--text-primary);
+			font: inherit;
+			font-size: 0.82rem;
+			cursor: pointer;
+			backdrop-filter: blur(14px);
+			-webkit-backdrop-filter: blur(14px);
+			transition: background-color 0.2s ease, transform 0.2s ease;
+		}
+
+		.hero-close:hover {
+			background: rgba(255, 255, 255, 0.24);
+			transform: translateY(-1px);
+		}
+
+		.hero-close:focus-visible {
+			outline: 2px solid rgba(255, 255, 255, 0.72);
+			outline-offset: 2px;
+		}
+
+		.eyebrow {
+			display: inline-flex;
+			align-items: center;
+			gap: 10px;
+			font-size: 0.72rem;
+			letter-spacing: 0.26em;
+			text-transform: uppercase;
+			color: var(--text-secondary);
+		}
+
+		.eyebrow::before {
+			content: "";
+			width: 44px;
+			height: 1px;
+			background: currentColor;
+			opacity: 0.7;
+		}
+
+		h1 {
+			margin: 14px 0 10px;
+			font-family: "Cormorant Garamond", Georgia, serif;
+			font-size: clamp(3.6rem, 9vw, 6.4rem);
+			font-weight: 600;
+			line-height: 0.88;
+			letter-spacing: -0.04em;
+		}
+
+		p {
+			margin: 0;
+			max-width: 36ch;
+			font-size: clamp(1rem, 2vw, 1.16rem);
+			line-height: 1.75;
+			color: var(--text-secondary);
+		}
+
+		.hero-tags {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 10px;
+			margin-top: 26px;
+		}
+
+		.hero-tags span {
+			padding: 10px 14px;
+			border: 1px solid rgba(255, 255, 255, 0.18);
+			border-radius: 999px;
+			background: rgba(255, 255, 255, 0.14);
+			font-size: 0.82rem;
+			letter-spacing: 0.02em;
+			color: var(--text-secondary);
+		}
+
+		.controls-shell {
+			position: fixed;
+			top: 24px;
+			right: 24px;
+			z-index: 4;
+			display: grid;
+			gap: 12px;
+			width: min(320px, calc(100vw - 32px));
+		}
+
+		.status-pill {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+			padding: 13px 16px;
+			border: 1px solid rgba(255, 255, 255, 0.22);
+			border-radius: 18px;
+			background: rgba(255, 255, 255, 0.14);
+			box-shadow: 0 18px 40px -32px var(--panel-shadow);
+			backdrop-filter: blur(16px);
+			-webkit-backdrop-filter: blur(16px);
+		}
+
+		.status-pill span {
+			font-size: 0.8rem;
+			letter-spacing: 0.12em;
+			text-transform: uppercase;
+			color: var(--text-secondary);
+		}
+
+		.status-pill strong {
+			font-size: 0.92rem;
+			font-weight: 600;
+			color: var(--text-primary);
+		}
+
+		#pane .tp-dfwv {
+			width: 100%;
+			overflow: hidden;
+			border-radius: 22px;
+			box-shadow: 0 24px 48px -30px var(--panel-shadow);
+			--tp-base-background-color: rgba(255, 255, 255, 0.16);
+			--tp-base-shadow-color: rgba(0, 0, 0, 0);
+			--tp-button-background-color: rgba(255, 255, 255, 0.72);
+			--tp-button-background-color-hover: rgba(255, 255, 255, 0.84);
+			--tp-button-background-color-active: rgba(255, 255, 255, 0.92);
+			--tp-button-foreground-color: var(--button-text);
+			--tp-container-background-color: rgba(255, 255, 255, 0.12);
+			--tp-container-background-color-hover: rgba(255, 255, 255, 0.18);
+			--tp-container-background-color-active: rgba(255, 255, 255, 0.22);
+			--tp-container-foreground-color: var(--text-secondary);
+			--tp-groove-foreground-color: rgba(255, 255, 255, 0.68);
+			--tp-input-background-color: rgba(255, 255, 255, 0.18);
+			--tp-input-background-color-hover: rgba(255, 255, 255, 0.24);
+			--tp-input-background-color-active: rgba(255, 255, 255, 0.28);
+			--tp-input-foreground-color: var(--button-text);
+			--tp-label-foreground-color: var(--text-secondary);
+			--tp-monitor-background-color: rgba(255, 255, 255, 0.18);
+			--tp-monitor-foreground-color: var(--button-text);
+		}
+
+		#pane .tp-rotv {
+			backdrop-filter: blur(16px);
+			-webkit-backdrop-filter: blur(16px);
+		}
+
+		@media (max-width: 720px) {
+			.hero {
+				place-items: end start;
+				padding: 136px 20px 20px;
+			}
+
+			.hero-card {
+				width: 100%;
+			}
+
+			.controls-shell {
+				top: 16px;
+				left: 16px;
+				right: 16px;
+				width: auto;
+			}
+		}
+	</style>
+</head>
+<body>
+	<canvas id="scene"></canvas>
+
+	<main class="hero">
+		<section class="hero-card" id="heroCard" aria-label="Project overview">
+			<button class="hero-close" id="hideCardButton" type="button" aria-label="Hide center panel">Hide</button>
+			<span class="eyebrow">Generative Calm</span>
+			<h1>Quiet Drift</h1>
+			<p>
+				A slow field of soft gradients, organic motion, and pastel atmospheres built for brief rests,
+				breathing pauses, and quiet focus.
+			</p>
+			<div class="hero-tags" aria-hidden="true">
+				<span>Autonomous loop</span>
+				<span>Pastel presets</span>
+				<span>Responsive canvas</span>
+			</div>
+		</section>
+	</main>
+
+	<aside class="controls-shell" aria-label="Animation controls">
+		<div id="pane"></div>
+		<div class="status-pill">
+			<span>Animation</span>
+			<strong id="statusValue">Playing</strong>
+		</div>
+	</aside>
+
+	<script type="module">
+		import * as THREE from "./three.module.min.js";
+		import { Pane } from "./tweakpane.min.js";
+
+		const canvas = document.getElementById("scene");
+		const heroCard = document.getElementById("heroCard");
+		const hideCardButton = document.getElementById("hideCardButton");
+		const statusValue = document.getElementById("statusValue");
+
+		// Theme presets tint both the shader palette and the surrounding UI glow.
+		const themes = {
+			sunset: {
+				colors: ["#ffd7c7", "#f2b5cf", "#9db7ff"],
+				ui: {
+					pageBase: "#e7ddd6",
+					glowOne: "rgba(255, 216, 197, 0.76)",
+					glowTwo: "rgba(180, 196, 255, 0.72)",
+					buttonText: "#463650"
+				}
+			},
+			ocean: {
+				colors: ["#d7f5ee", "#8fd9d2", "#87aef4"],
+				ui: {
+					pageBase: "#dceae6",
+					glowOne: "rgba(195, 241, 233, 0.78)",
+					glowTwo: "rgba(151, 189, 255, 0.72)",
+					buttonText: "#21454c"
+				}
+			},
+			mist: {
+				colors: ["#f2ece9", "#d5d3e6", "#abc1d9"],
+				ui: {
+					pageBase: "#e6e3e4",
+					glowOne: "rgba(244, 239, 235, 0.72)",
+					glowTwo: "rgba(185, 204, 225, 0.7)",
+					buttonText: "#3a4454"
+				}
+			}
+		};
+
+		// These parameters are exposed to Tweakpane for real-time tuning.
+		const params = {
+			speed: 0.42,
+			complexity: 3.6,
+			colorTheme: "sunset",
+			animationStyle: "fluid",
+			cloudPalette: "ivory",
+			showCard: true,
+			playing: true
+		};
+
+		const animationModes = {
+			fluid: 0,
+			hybrid: 1,
+			particles: 2
+		};
+
+		const cloudPalettes = {
+			ivory: ["#fffaf4", "#efd8b4", "#ffffff"],
+			beige: ["#f2d1a6", "#cb8f56", "#fff3e7"],
+			rose: ["#ffd7e1", "#dc6684", "#fff1f4"],
+			ember: ["#ffd5c8", "#cf4b34", "#fff0ea"],
+			pearl: ["#f4f6ff", "#bac4ea", "#ffffff"]
+		};
+
+		const renderer = new THREE.WebGLRenderer({
+			canvas,
+			antialias: true,
+			alpha: true
+		});
+		renderer.outputColorSpace = THREE.SRGBColorSpace;
+		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+		renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+		const scene = new THREE.Scene();
+		const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+		const vertexShader = `
+			varying vec2 vUv;
+
+			void main() {
+				vUv = uv;
+				gl_Position = vec4(position, 1.0);
+			}
+		`;
+
+		const fragmentShader = `
+			precision highp float;
+
+			varying vec2 vUv;
+
+			uniform float uTime;
+			uniform vec2 uResolution;
+			uniform float uSpeed;
+			uniform float uComplexity;
+			uniform float uMode;
+			uniform vec2 uSeed;
+			uniform vec3 uColorA;
+			uniform vec3 uColorB;
+			uniform vec3 uColorC;
+			uniform vec3 uCloudA;
+			uniform vec3 uCloudB;
+			uniform vec3 uCloudC;
+
+			float hash(vec2 point) {
+				return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453123);
+			}
+
+			float noise(vec2 point) {
+				vec2 cell = floor(point);
+				vec2 local = fract(point);
+				vec2 smoothLocal = local * local * (3.0 - 2.0 * local);
+
+				float bottomLeft = hash(cell);
+				float bottomRight = hash(cell + vec2(1.0, 0.0));
+				float topLeft = hash(cell + vec2(0.0, 1.0));
+				float topRight = hash(cell + vec2(1.0, 1.0));
+
+				return mix(
+					mix(bottomLeft, bottomRight, smoothLocal.x),
+					mix(topLeft, topRight, smoothLocal.x),
+					smoothLocal.y
+				);
+			}
+
+			float fbm(vec2 point) {
+				float value = 0.0;
+				float amplitude = 0.58;
+
+				for (int index = 0; index < 6; index++) {
+					value += amplitude * noise(point);
+					point = point * 2.04 + vec2(13.1, 9.7);
+					amplitude *= 0.5;
+				}
+
+				return value;
+			}
+
+			vec3 sampleParticleField(vec2 uv, float animationTime, float detail, vec2 seedA, vec2 seedB, float densityShift, float glowBoost);
+
+			vec3 renderFluidScene(vec2 uv, float animationTime, float detail, vec2 seedA, vec2 seedB) {
+				vec2 drift = vec2(cos(animationTime * 0.65), sin(animationTime * 0.45));
+				vec2 position = uv * 0.78 + seedA * 0.14;
+
+				float warpA = fbm(position * detail * 0.55 + drift * 0.75 + seedA + vec2(animationTime * 0.18, -animationTime * 0.12));
+				float warpB = fbm((position + warpA * 0.35) * detail * 0.92 - drift * 0.42 + seedB + vec2(-animationTime * 0.14, animationTime * 0.19));
+				float warpC = fbm((position - warpB * 0.28) * detail * 1.34 + seedA * 0.5 + vec2(animationTime * 0.08, animationTime * 0.16));
+
+				float largeShape = smoothstep(0.22, 0.92, fbm(position * 1.05 + warpA * 0.55 + seedB * 0.4 + vec2(animationTime * 0.05, -animationTime * 0.03)));
+				float ribbons = smoothstep(0.24, 0.94, 0.5 + 0.5 * sin((warpA + warpC) * 5.8 + length(position + seedA * 0.08) * 3.4));
+				float mist = smoothstep(0.18, 0.9, fbm((position + warpC * 0.2) * 2.15 - drift * 0.2 + seedB * 0.18));
+				float glow = 1.0 - smoothstep(0.12, 1.08, length(position + seedA * 0.06 + vec2(warpB - 0.45, warpA - 0.42) * 0.28));
+
+				vec3 color = mix(uColorA, uColorB, largeShape);
+				color = mix(color, uColorC, ribbons * 0.62 + mist * 0.24);
+				color += glow * 0.16;
+				color += 0.08 * mist;
+				color = mix(color, vec3(1.0), 0.06);
+
+				return color;
+			}
+
+			vec4 sampleCloudLayer(vec2 uv, float animationTime, float detail, vec2 seedA, vec2 seedB, float scaleBias, float yOffset, float opacity, float driftScale) {
+				float band = 1.0 - smoothstep(0.16, 0.84, abs(uv.y + yOffset + 0.05 * sin(animationTime * 0.42 * driftScale + uv.x * 1.7)));
+				vec2 cloudPoint = vec2(
+					uv.x * (detail * (0.74 + scaleBias)),
+					uv.y * (detail * (0.96 - scaleBias * 0.35))
+				);
+				cloudPoint += seedA * 0.42 * driftScale + vec2(animationTime * 0.07 * driftScale, -animationTime * 0.04 * driftScale);
+
+				float baseField = fbm(cloudPoint);
+				float secondaryField = fbm(cloudPoint * 1.42 - seedB * 0.35 + vec2(-animationTime * 0.05 * driftScale, animationTime * 0.06 * driftScale));
+				float mistField = fbm(cloudPoint * 2.05 + secondaryField + seedA * 0.18);
+
+				float mask = band * smoothstep(0.16, 0.8, mix(baseField, secondaryField, 0.48));
+				float softness = smoothstep(0.22, 0.95, mistField);
+				vec3 cloudColor = mix(uCloudA, uCloudB, smoothstep(0.18, 0.78, baseField));
+				cloudColor = mix(cloudColor, uCloudC, 0.2 + 0.54 * softness);
+				cloudColor += mix(uCloudB, uCloudC, 0.52) * mask * 0.08;
+				float alpha = mask * opacity * (0.56 + 0.46 * softness);
+
+				return vec4(clamp(cloudColor, 0.0, 1.0), clamp(alpha, 0.0, 0.9));
+			}
+
+			vec3 sampleParticleField(vec2 uv, float animationTime, float detail, vec2 seedA, vec2 seedB, float densityShift, float glowBoost) {
+				float density = clamp((detail - 1.8) / 4.0, 0.0, 1.0);
+				vec3 particles = vec3(0.0);
+				float glow = 0.0;
+
+				for (int layer = 0; layer < 2; layer++) {
+					float layerIndex = float(layer);
+					float scale = mix(3.4 + densityShift, 5.4 + densityShift, density) + layerIndex * 1.45;
+					vec2 gridPoint = uv * scale
+						+ vec2(animationTime * (0.13 + layerIndex * 0.03), -animationTime * (0.10 + layerIndex * 0.025))
+						+ seedA * (0.14 + layerIndex * 0.07);
+					vec2 cell = floor(gridPoint);
+					vec2 local = fract(gridPoint) - 0.5;
+
+					float itemSeed = hash(cell + vec2(layerIndex * 17.0, layerIndex * 11.0) + seedB);
+					float sizeSeed = hash(cell + vec2(23.4 + layerIndex * 2.0, 7.6) + seedA);
+					float shapeSeed = hash(cell + vec2(41.2, 5.7 + layerIndex) + seedB);
+					float brightnessSeed = hash(cell + vec2(12.7, 26.3) + seedA);
+					float transparencySeed = hash(cell + vec2(6.1, 31.8) + seedB);
+					float presence = step(0.48 + layerIndex * 0.08, itemSeed);
+
+					vec2 jitter = vec2(
+						hash(cell + vec2(3.2, 9.1) + seedA),
+						hash(cell + vec2(14.6, 2.3) + seedB)
+					) - 0.5;
+					vec2 drift = 0.16 * vec2(
+						sin(animationTime * (1.08 + layerIndex * 0.16) + itemSeed * 6.2831),
+						cos(animationTime * (1.34 + layerIndex * 0.18) + itemSeed * 8.2831)
+					);
+					vec2 point = local - jitter * 0.34 - drift * 0.35;
+
+					vec2 stretch = mix(
+						vec2(0.72, 1.32),
+						vec2(1.38, 0.68),
+						hash(cell + vec2(9.6, 27.1) + seedA)
+					);
+					float skew = (hash(cell + vec2(18.3, 4.2) + seedB) - 0.5) * 0.9;
+					vec2 warped = vec2(
+						point.x * stretch.x + point.y * skew * 0.18,
+						point.y * stretch.y
+					);
+
+					float depth = 0.5 + 0.5 * sin(animationTime * (1.25 + layerIndex * 0.18) + itemSeed * 10.0);
+					float pulse = 0.5 + 0.5 * sin(animationTime * 2.2 + itemSeed * 14.0 + sizeSeed * 4.0);
+					float radius = mix(0.010, 0.19, sizeSeed * 0.74 + depth * 0.26) * mix(0.56, 1.56, pulse);
+
+					float circle = 1.0 - smoothstep(radius - 0.018, radius + 0.004, length(warped));
+					float diamondDistance = abs(warped.x * 0.9) + abs(warped.y * 1.1);
+					float diamond = 1.0 - smoothstep(radius * 0.76, radius * 1.14, diamondDistance);
+					float box = 1.0 - smoothstep(radius * 0.64, radius * 1.02, max(abs(warped.x * 1.08), abs(warped.y * 0.78)));
+					float ring = 1.0 - smoothstep(0.007, 0.028, abs(length(warped * vec2(1.14, 0.82)) - radius * 0.82));
+
+					float shape = circle;
+					if (shapeSeed < 0.24) {
+						shape = circle;
+					} else if (shapeSeed < 0.48) {
+						shape = diamond;
+					} else if (shapeSeed < 0.74) {
+						shape = box;
+					} else {
+						shape = ring;
+					}
+
+					float verticalBand = 0.55 + 0.45 * (1.0 - smoothstep(0.18, 0.92, abs(uv.y + jitter.y * 0.16)));
+					shape *= presence * verticalBand;
+
+					vec3 particleColor = mix(uColorA, uColorC, sizeSeed * 0.58 + depth * 0.42);
+					particleColor = mix(particleColor, uColorB, 0.14 + 0.26 * pulse);
+					particleColor = mix(particleColor, vec3(1.0), 0.12 + 0.48 * brightnessSeed * glowBoost);
+
+					float transparency = mix(0.12, 0.96, transparencySeed);
+					float brightness = mix(0.58, 1.72, brightnessSeed);
+					float alpha = shape * mix(0.22, 0.98, transparency) * (0.34 + 0.56 * brightness);
+
+					particles += particleColor * alpha * (0.32 + depth * 0.98);
+					glow += shape * mix(0.04, 0.19, transparency) * (0.18 + depth * 0.28) * glowBoost;
+				}
+
+				particles += mix(uColorB, vec3(1.0), 0.48) * glow * 0.28;
+
+				return particles;
+			}
+
+			vec3 renderHybridScene(vec2 uv, float animationTime, float detail, vec2 seedA, vec2 seedB) {
+				vec3 fluid = renderFluidScene(uv, animationTime, detail, seedA, seedB);
+				vec3 backParticles = sampleParticleField(uv, animationTime, detail, seedA * 1.06, seedB * 0.92, -0.9, 1.08);
+				vec3 frontParticles = sampleParticleField(uv, animationTime, detail, seedA * 0.84, seedB * 1.18, -0.55, 1.72);
+				vec4 farCloud = sampleCloudLayer(uv, animationTime, detail, seedA * 0.82, seedB * 0.92, -0.12, 0.02, 0.28, 0.72);
+				vec4 midCloud = sampleCloudLayer(uv, animationTime, detail, seedA, seedB, 0.02, -0.01, 0.48, 1.0);
+				vec4 nearCloud = sampleCloudLayer(uv, animationTime, detail, seedA * 1.18, seedB * 1.12, 0.16, -0.05, 0.34, 1.26);
+				float pulseWave = 0.5 + 0.5 * sin(animationTime * 2.2 + fbm(uv * 2.4 + seedB) * 6.2831);
+				vec3 color = fluid;
+				color = mix(color, farCloud.rgb, farCloud.a * 1.08);
+				color += backParticles * (0.18 + 0.22 * (1.0 - midCloud.a));
+				color = mix(color, midCloud.rgb, midCloud.a * 1.1);
+				color += frontParticles * (0.28 + 0.38 * pulseWave);
+				color = mix(color, nearCloud.rgb, nearCloud.a * 1.04);
+				color += mix(uCloudB, uCloudC, 0.5) * (farCloud.a * 0.08 + midCloud.a * 0.06 + nearCloud.a * 0.1);
+				color = mix(color, fluid, 0.03 + 0.04 * fbm(uv * 1.5 - seedB * 0.25));
+
+				return color;
+			}
+
+			vec3 renderParticleScene(vec2 uv, float animationTime, float detail, vec2 seedA, vec2 seedB) {
+				vec3 background = mix(uColorA, uColorB, 0.5 + 0.5 * uv.y);
+				background = mix(background, uColorC, 0.22 + 0.18 * fbm(uv * 1.2 + seedB * 0.2));
+
+				vec3 color = background * 0.48;
+				color += sampleParticleField(uv, animationTime, detail, seedA, seedB, -0.35, 1.0);
+				color = mix(color, uColorB, 0.02 + 0.03 * sin(uv.y * 7.0 - animationTime));
+
+				return color;
+			}
+
+			void main() {
+				vec2 uv = vUv * 2.0 - 1.0;
+				uv.x *= uResolution.x / uResolution.y;
+
+				float animationTime = uTime * (0.055 + uSpeed * 0.12);
+				float detail = mix(1.8, 5.8, clamp((uComplexity - 1.0) / 6.0, 0.0, 1.0));
+				vec2 seedA = uSeed * 0.35;
+				vec2 seedB = vec2(uSeed.y, -uSeed.x) * 0.24;
+				vec3 color = vec3(0.0);
+
+				if (uMode < 0.5) {
+					color = renderFluidScene(uv, animationTime, detail, seedA, seedB);
+				} else if (uMode < 1.5) {
+					color = renderHybridScene(uv, animationTime, detail, seedA, seedB);
+				} else {
+					color = renderParticleScene(uv, animationTime, detail, seedA, seedB);
+				}
+
+				float vignette = 1.0 - smoothstep(0.18, 1.5, length(uv));
+				color *= vignette;
+
+				gl_FragColor = vec4(clamp(pow(max(color, vec3(0.0)), vec3(1.02)), 0.0, 1.0), 1.0);
+			}
+		`;
+
+		// Uniforms mirror the live control values that drive the fragment shader.
+		const uniforms = {
+			uTime: { value: 0 },
+			uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+			uSpeed: { value: params.speed },
+			uComplexity: { value: params.complexity },
+			uMode: { value: animationModes[params.animationStyle] },
+			uSeed: { value: new THREE.Vector2(0, 0) },
+			uColorA: { value: new THREE.Color() },
+			uColorB: { value: new THREE.Color() },
+			uColorC: { value: new THREE.Color() },
+			uCloudA: { value: new THREE.Color() },
+			uCloudB: { value: new THREE.Color() },
+			uCloudC: { value: new THREE.Color() }
+		};
+
+		const material = new THREE.ShaderMaterial({
+			uniforms,
+			vertexShader,
+			fragmentShader
+		});
+
+		const plane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+		scene.add(plane);
+
+		const clock = new THREE.Clock();
+		let elapsedTime = 0;
+
+		function applyTheme(themeName) {
+			const theme = themes[themeName];
+
+			uniforms.uColorA.value.set(theme.colors[0]);
+			uniforms.uColorB.value.set(theme.colors[1]);
+			uniforms.uColorC.value.set(theme.colors[2]);
+
+			document.documentElement.style.setProperty("--page-base", theme.ui.pageBase);
+			document.documentElement.style.setProperty("--glow-one", theme.ui.glowOne);
+			document.documentElement.style.setProperty("--glow-two", theme.ui.glowTwo);
+			document.documentElement.style.setProperty("--button-text", theme.ui.buttonText);
+		}
+
+		function applyCloudPalette(paletteName) {
+			const palette = cloudPalettes[paletteName] ?? cloudPalettes.ivory;
+
+			uniforms.uCloudA.value.set(palette[0]);
+			uniforms.uCloudB.value.set(palette[1]);
+			uniforms.uCloudC.value.set(palette[2]);
+		}
+
+		function updateStatus() {
+			statusValue.textContent = params.playing ? "Playing" : "Paused";
+		}
+
+		function updateHeroCardVisibility() {
+			heroCard.hidden = !params.showCard;
+		}
+
+		function applyAnimationStyle(styleName) {
+			uniforms.uMode.value = animationModes[styleName] ?? animationModes.fluid;
+		}
+
+		function generateNewAnimation() {
+			uniforms.uSeed.value.set(
+				THREE.MathUtils.randFloatSpread(18),
+				THREE.MathUtils.randFloatSpread(18)
+			);
+			elapsedTime = 0;
+		}
+
+		function resizeRenderer() {
+			renderer.setSize(window.innerWidth, window.innerHeight, false);
+			uniforms.uResolution.value.set(window.innerWidth, window.innerHeight);
+		}
+
+		const pane = new Pane({
+			container: document.getElementById("pane"),
+			title: "Settings",
+			expanded: true
+		});
+
+		pane.addBinding(params, "speed", {
+			label: "Speed",
+			min: 0.1,
+			max: 1.5,
+			step: 0.01
+		}).on("change", (event) => {
+			uniforms.uSpeed.value = event.value;
+		});
+
+		pane.addBinding(params, "complexity", {
+			label: "Complexity",
+			min: 1.0,
+			max: 7.0,
+			step: 0.1
+		}).on("change", (event) => {
+			uniforms.uComplexity.value = event.value;
+		});
+
+		pane.addBinding(params, "colorTheme", {
+			label: "Color Theme",
+			options: {
+				Sunset: "sunset",
+				Ocean: "ocean",
+				Mist: "mist"
+			}
+		}).on("change", (event) => {
+			applyTheme(event.value);
+		});
+
+		pane.addBinding(params, "animationStyle", {
+			label: "Animation Style",
+			options: {
+				"Fluid Field": "fluid",
+				"Fluid Pulse": "hybrid",
+				"Pulse Particles": "particles"
+			}
+		}).on("change", (event) => {
+			applyAnimationStyle(event.value);
+			generateNewAnimation();
+		});
+
+		const cloudsFolder = pane.addFolder({
+			title: "Clouds",
+			expanded: true
+		});
+
+		cloudsFolder.addBinding(params, "cloudPalette", {
+			label: "Palette",
+			options: {
+				Ivory: "ivory",
+				Beige: "beige",
+				Rose: "rose",
+				Ember: "ember",
+				Pearl: "pearl"
+			}
+		}).on("change", (event) => {
+			applyCloudPalette(event.value);
+		});
+
+		pane.addBinding(params, "showCard", {
+			label: "Center Card"
+		}).on("change", (event) => {
+			updateHeroCardVisibility();
+		});
+
+		pane.addButton({
+			title: "New Animation"
+		}).on("click", () => {
+			generateNewAnimation();
+		});
+
+		pane.addButton({
+			title: "Pause / Play"
+		}).on("click", () => {
+			params.playing = !params.playing;
+			updateStatus();
+		});
+
+		hideCardButton.addEventListener("click", () => {
+			params.showCard = false;
+			updateHeroCardVisibility();
+			pane.refresh();
+		});
+
+		window.addEventListener("resize", resizeRenderer);
+
+		function animate() {
+			requestAnimationFrame(animate);
+
+			const delta = clock.getDelta();
+			if (params.playing) {
+				elapsedTime += delta;
+				uniforms.uTime.value = elapsedTime;
+			}
+
+			renderer.render(scene, camera);
+		}
+
+		applyTheme(params.colorTheme);
+		applyCloudPalette(params.cloudPalette);
+		applyAnimationStyle(params.animationStyle);
+		updateHeroCardVisibility();
+		generateNewAnimation();
+		updateStatus();
+		resizeRenderer();
+		animate();
+	</script>
+</body>
+</html>
